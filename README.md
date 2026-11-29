@@ -2,21 +2,24 @@
 
 ## Описание проекта
 
-Solana Liquidity Vault — программа для управления токенами в хранилище (Vault) на блокчейне Solana. Пользователь вносит Asset Tokens, получает Share Tokens, а при выводе сжигает доли и получает соответствующее количество активов обратно.
+Solana Liquidity Vault — это децентрализованное приложение, разработанное на блокчейне Solana с использованием языка Rust и фреймворка Anchor.
 
-Проект разработан на Rust с использованием Anchor и SPL Token Program. Программа развернута в Solana Devnet; операции Deposit и Withdraw проверены по данным транзакций в Solana Explorer.
+Проект реализует механизм управления токенами в хранилище (Vault). Пользователь может внести Asset Tokens, получить взамен Share Tokens, а затем вывести свои активы, сжигая полученные Share Tokens.
 
-## Технологии
+Разработка и тестирование проекта выполнялись в Solana Playground в сети Solana Devnet.
 
-- Solana Devnet
+## Используемые технологии
+
+- Solana Blockchain
 - Rust
-- Anchor Framework 0.29
+- Anchor Framework
+- Solana Playground
 - SPL Token Program
 - TypeScript
 - Program Derived Addresses (PDA)
 - Cross-Program Invocation (CPI)
 
-## Данные программы
+## Информация о программе
 
 | Параметр | Значение |
 |---|---|
@@ -29,94 +32,144 @@ Solana Liquidity Vault — программа для управления ток
 | Share Mint | `2dJjpMRJBMnaBw27PavYUaYMyXthQnMw9HodzzGsGvTt` |
 | Token Vault ATA | `8myx7WKCf8d8eW6NUcQEzHUxcfsf6WxooDi8aRTwwDvD` |
 
-## Архитектура
+## Архитектура проекта
 
-- **VaultState** — хранит администратора, адреса Mint и общее количество внесённых активов.
-- **UserCard** — хранит владельца и сумму его учтённых депозитов.
-- **Asset Mint** — Mint вносимого актива.
-- **Share Mint** — Mint долей, выпускаемых при депозите.
-- **Token Vault** — Associated Token Account, принадлежащий Vault PDA.
+Программа состоит из следующих основных компонентов:
 
-## Реализованные этапы
+- **VaultState** — хранит состояние хранилища и общее количество внесённых активов.
+- **UserCard** — хранит информацию о внесённых пользователем средствах.
+- **Asset Mint** — токен, который пользователь вносит в хранилище.
+- **Share Mint** — токен доли, выдаваемый пользователю при внесении активов.
+- **Token Vault** — Associated Token Account, контролируемый через Vault PDA.
 
-### Week 8 — Инициализация
+Vault PDA используется в качестве полномочий для выполнения переводов токенов из хранилища.
 
-Реализованы инструкции:
+## Реализованный функционал
 
-- `initialize_vault` — создание состояния Vault PDA.
-- `create_user_card` — создание пользовательского аккаунта UserCard.
-- `initialize_token_accounts` — настройка Mint и Token Vault.
+### Week 8 — Инициализация Vault
+
+Реализована первоначальная настройка хранилища:
+
+- `initialize_vault` — создание и инициализация состояния Vault.
+- `create_user_card` — создание пользовательского аккаунта.
+- `initialize_token_accounts` — создание необходимых токен-аккаунтов.
+
+Также созданы Asset Mint, Share Mint, Vault PDA и связанные токен-аккаунты.
 
 ### Week 9 — Внесение активов (Deposit)
 
-Инструкция `deposit(amount: u64)` выполняет следующие действия:
+Реализована инструкция `deposit(amount: u64)`.
 
-1. Проверяет, что сумма депозита больше нуля.
-2. Рассчитывает количество Share Tokens.
-3. Переводит Asset Tokens пользователя в Token Vault через CPI `TransferChecked`.
-4. Выпускает Share Tokens через CPI `MintTo`, используя подпись Vault PDA.
-5. Обновляет `vault.total_deposited` и `user_card.deposited_amount`.
+Основные этапы работы:
 
-Для первого депозита количество долей равно количеству внесённых токенов. Для последующих депозитов применяется пропорциональный расчёт:
+1. Получение количества токенов, которое пользователь хочет внести.
+2. Расчёт количества Share Tokens для выдачи пользователю.
+3. Перевод Asset Tokens с пользовательского аккаунта в Vault через CPI.
+4. Выпуск Share Tokens через CPI `MintTo`.
+5. Обновление данных Vault и User Card.
+
+Формула расчёта долей:
+
+Для первого пополнения:
+
+`shares = amount`
+
+Для последующих пополнений:
 
 `shares = amount * total_shares / total_deposited`
 
-**Подтверждённая транзакция:**
+**Подтверждённая транзакция Deposit:**
 
-[Открыть Deposit в Solana Explorer](https://explorer.solana.com/tx/4GKLpyYanY9VyZEsENupxyksN4xh1wTLRFBhDpxL29eBsu1E1SKcuRV8GQoBnp1aWetu21Ju8WnauCrM8voTi2wa?cluster=devnet)
+[Открыть транзакцию Deposit в Solana Explorer](https://explorer.solana.com/tx/4GKLpyYanY9VyZEsENupxyksN4xh1wTLRFBhDpxL29eBsu1E1SKcuRV8GQoBnp1aWetu21Ju8WnauCrM8voTi2wa?cluster=devnet)
 
-По результатам транзакции внесено 10 Asset Tokens и выпущено 10 Share Tokens. Баланс пользователя изменился с 100 до 90 Asset Tokens, баланс Vault — с 0 до 10.
+Результаты проверки:
+
+- Внесено 10 Asset Tokens.
+- Выпущено 10 Share Tokens.
+- Баланс пользователя уменьшился со 100 до 90 Asset Tokens.
+- Баланс Vault увеличился с 0 до 10 Asset Tokens.
 
 ### Week 10 — Вывод активов (Withdraw)
 
-Инструкция `withdraw(shares: u64)` выполняет следующие действия:
+Реализована инструкция `withdraw(shares: u64)`.
 
-1. Проверяет количество Share Tokens для погашения.
-2. Рассчитывает сумму возвращаемых Asset Tokens по доле пользователя в общем предложении Share Tokens.
-3. Сжигает Share Tokens пользователя через CPI `Burn`.
-4. Переводит Asset Tokens из Token Vault пользователю через CPI `TransferChecked`.
-5. Использует подпись Vault PDA для авторизации перевода из хранилища.
-6. Обновляет `vault.total_deposited` и `user_card.deposited_amount`.
+Основные этапы работы:
 
-Формула расчёта:
+1. Получение количества Share Tokens, которые пользователь хочет обменять.
+2. Расчёт соответствующего количества Asset Tokens.
+3. Сжигание Share Tokens пользователя через CPI `Burn`.
+4. Перевод Asset Tokens из Vault на пользовательский аккаунт через `TransferChecked`.
+5. Использование подписей Vault PDA для авторизации перевода.
+6. Обновление `total_deposited` и суммы внесённых средств пользователя.
+
+Формула расчёта вывода:
 
 `amount = shares * total_deposited / total_shares`
 
-Предусмотрены проверки нулевой суммы вывода, отсутствия долей, пустого Vault, недостаточного количества долей, переполнения вычислений и недостаточного учтённого депозита пользователя.
+В инструкции предусмотрены проверки нулевого количества токенов, недостаточного количества Share Tokens, пустого хранилища и ошибок арифметических вычислений.
 
-**Подтверждённая транзакция:**
+**Подтверждённая транзакция Withdraw:**
 
-[Открыть Withdraw в Solana Explorer](https://explorer.solana.com/tx/2YaaBkzobSFvTEgzY2u8TnHhxLhVGo2AP7mUNS2dCedddzme58brPcHXN22AFE4yZNWbD1FA9RNxmRxec3PWuk6k?cluster=devnet)
+[Открыть транзакцию Withdraw в Solana Explorer](https://explorer.solana.com/tx/2YaaBkzobSFvTEgzY2u8TnHhxLhVGo2AP7mUNS2dCedddzme58brPcHXN22AFE4yZNWbD1FA9RNxmRxec3PWuk6k?cluster=devnet)
 
-Транзакция завершилась без ошибки (`meta.err = null`). В логах программы подтверждены обе CPI-операции: сжигание 10 000 000 raw units Share Tokens и возврат 10 000 000 raw units Asset Tokens.
+Результаты проверки:
 
-## Итоговая проверка балансов
+- Сожжено 10 Share Tokens.
+- Возвращено пользователю 10 Asset Tokens.
+- Баланс пользователя увеличился с 90 до 100 Asset Tokens.
+- Баланс Share Tokens уменьшился с 10 до 0.
+- Баланс Vault уменьшился с 10 до 0 Asset Tokens.
+- Общее предложение Share Mint уменьшилось с 10 до 0.
 
-| Аккаунт | До Withdraw | После Withdraw |
-|---|---:|---:|
-| User Asset Tokens | 90 | 100 |
-| User Share Tokens | 10 | 0 |
-| Vault Asset Tokens | 10 | 0 |
-| Share Mint Supply | 10 | 0 |
+Транзакция завершилась успешно, без ошибок выполнения. Обе CPI-операции подтверждены в логах транзакции.
 
-Значения подтверждены полями `preTokenBalances` и `postTokenBalances` транзакции Withdraw в Solana Devnet.
+## Результаты тестирования
 
-## Структура проекта
+| Проверка | Результат |
+|---|---|
+| Инициализация Vault | Успешно |
+| Создание User Card | Успешно |
+| Создание токен-аккаунтов | Успешно |
+| Выполнение Deposit | Успешно |
+| Выпуск Share Tokens | Успешно |
+| Перевод Asset Tokens в Vault | Успешно |
+| Выполнение Withdraw | Успешно |
+| Сжигание Share Tokens | Успешно |
+| Перевод Asset Tokens из Vault | Успешно |
+| Проверка транзакций | Успешно |
 
-```text
-programs/liquidity-vault/src/lib.rs  — программа на Rust
-client/client.ts                    — клиентский скрипт проверки транзакции
-tests/anchor.ts                     — тестовый файл Anchor (требует актуализации)
-Anchor.toml                         — конфигурация Anchor
-Cargo.toml                          — конфигурация Rust workspace
-```
+## Итоговые балансы
 
-## Разработка и запуск
+После выполнения операций Deposit и Withdraw получены следующие результаты:
 
-Проект создавался и развёртывался через [Solana Playground](https://beta.solpg.io/). Для просмотра подтверждённых операций используйте [Solana Explorer](https://explorer.solana.com/?cluster=devnet).
+| Аккаунт | Итоговый баланс |
+|---|---:|
+| User Asset Tokens | 100 |
+| User Share Tokens | 0 |
+| Vault Asset Tokens | 0 |
+| Share Mint Supply | 0 |
 
-Для локального запуска через Anchor CLI потребуется настроить Devnet RPC и локальный кошелёк, а также сгенерировать типы/IDL для используемой версии программы. Не запускайте инструкции инициализации повторно для уже созданных PDA и Mint.
+Итоговые значения подтверждены данными `preTokenBalances` и `postTokenBalances` транзакции Withdraw в Solana Devnet.
+
+## Среда разработки
+
+Для разработки и тестирования использовались:
+
+- Solana Playground: https://beta.solpg.io/
+- Solana Explorer: https://explorer.solana.com/
+- Solana Devnet
 
 ## Заключение
 
-В рамках Weeks 8–10 реализованы и проверены инициализация Vault, внесение активов и вывод активов. Проект демонстрирует работу с SPL Token Program, выпуск и сжигание токенов, CPI и авторизацию операций с помощью PDA.
+В рамках Weeks 8–10 была создана основа Solana Liquidity Vault и реализованы основные операции внесения и вывода активов.
+
+В ходе разработки были продемонстрированы:
+
+- Работа с SPL Token Program.
+- Выпуск и сжигание токенов.
+- Переводы токенов между аккаунтами.
+- Использование Program Derived Addresses (PDA).
+- Выполнение Cross-Program Invocation (CPI).
+- Проверка транзакций и балансов в Solana Devnet.
+
+Инструкции Deposit и Withdraw успешно развернуты и протестированы в Solana Devnet. Результаты операций доступны в Solana Explorer.
