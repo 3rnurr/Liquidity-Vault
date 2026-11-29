@@ -1,93 +1,50 @@
+import * as anchor from "@coral-xyz/anchor";
+import type { LiquidityVault } from "../target/types/liquidity_vault";
 
-import * as splToken from "@solana/spl-token";
+// Read-only verification of the confirmed Week 10 Withdraw transaction.
+// This script does NOT submit another withdrawal.
+anchor.setProvider(anchor.AnchorProvider.env());
 
-console.log("WEEK 9: VERIFY DEPOSIT TRANSACTION");
-
-const connection = pg.connection;
-
-const assetMint = new web3.PublicKey(
-  "DRTtM7jbkQTzocaftfm489T6m68F9ATSGbj7wAbEsweZ"
-);
-
-const shareMint = new web3.PublicKey(
-  "2dJjpMRJBMnaBw27PavYUaYMyXthQnMw9HodzzGsGvTt"
-);
-
-const admin = pg.wallet.publicKey;
-
-const assetAta = await splToken.getAssociatedTokenAddress(
-  assetMint,
-  admin
-);
-
-const shareAta = await splToken.getAssociatedTokenAddress(
-  shareMint,
-  admin
-);
-
+const program = anchor.workspace.LiquidityVault as anchor.Program<LiquidityVault>;
 const signature =
-  "4GKLpyYanY9VyZEsENupxyksN4xh1wTLRFBhDpxL29eBsu1E1SKcuRV8GQoBnp1aWetu21Ju8WnauCrM8voTi2wa";
+  "2YaaBkzobSFvTEgzY2u8TnHhxLhVGo2AP7mUNS2dCedddzme58brPcHXN22AFE4yZNWbD1FA9RNxmRxec3PWuk6k";
 
-try {
-  const tx = await connection.getTransaction(signature, {
+async function main(): Promise<void> {
+  const tx = await program.provider.connection.getTransaction(signature, {
     commitment: "confirmed",
-    maxSupportedTransactionVersion: 0
+    maxSupportedTransactionVersion: 0,
   });
 
-  console.log("TRANSACTION FOUND:", !!tx);
-
-  if (tx) {
-    console.log("Transaction error:", tx.meta?.err);
-    console.log("Execution logs:");
-    console.log(tx.meta?.logMessages);
-
-    console.log("Pre-token balances:");
-    console.log(tx.meta?.preTokenBalances);
-
-    console.log("Post-token balances:");
-    console.log(tx.meta?.postTokenBalances);
+  if (!tx) {
+    console.log("Транзакция пока не найдена. Проверьте RPC и подпись.");
+    return;
   }
 
-  const assetAccount = await splToken.getAccount(
-    connection,
-    assetAta,
-    "confirmed"
-  );
+  console.log("Подпись:", signature);
+  console.log("Слот:", tx.slot);
+  console.log("Ошибка транзакции:", tx.meta?.err ?? null);
+  console.log("Логи программы:");
+  for (const line of tx.meta?.logMessages ?? []) console.log(line);
 
-  const shareAccount = await splToken.getAccount(
-    connection,
-    shareAta,
-    "confirmed"
-  );
+  console.log("Изменения токен-балансов:");
+  const before = tx.meta?.preTokenBalances ?? [];
+  const after = tx.meta?.postTokenBalances ?? [];
 
-  const assetMintInfo = await splToken.getMint(
-    connection,
-    assetMint,
-    "confirmed"
-  );
+  for (const pre of before) {
+    const post = after.find((item) => item.accountIndex === pre.accountIndex);
+    console.log({
+      accountIndex: pre.accountIndex,
+      mint: pre.mint,
+      owner: pre.owner,
+      before: pre.uiTokenAmount.uiAmountString,
+      after: post?.uiTokenAmount.uiAmountString ?? "0",
+    });
+  }
 
-  const shareMintInfo = await splToken.getMint(
-    connection,
-    shareMint,
-    "confirmed"
-  );
-
-  console.log("CURRENT ASSET BALANCE:",
-    assetAccount.amount.toString()
-  );
-
-  console.log("CURRENT SHARE BALANCE:",
-    shareAccount.amount.toString()
-  );
-
-  console.log("ASSET MINT SUPPLY:",
-    assetMintInfo.supply.toString()
-  );
-
-  console.log("SHARE MINT SUPPLY:",
-    shareMintInfo.supply.toString()
-  );
-
-} catch (error) {
-  console.error("VERIFICATION FAILED:", error);
+  console.log("Внутренние инструкции:", tx.meta?.innerInstructions);
 }
+
+main().catch((error) => {
+  console.error("Ошибка проверки транзакции:", error);
+  process.exitCode = 1;
+});

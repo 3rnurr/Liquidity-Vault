@@ -4,6 +4,7 @@ use anchor_spl::{
     associated_token::AssociatedToken,
     token::{
         self,
+        Burn,
         Mint,
         MintTo,
         Token,
@@ -68,7 +69,6 @@ pub mod liquidity_vault {
         let total_deposited = ctx.accounts.vault.total_deposited;
         let total_shares = ctx.accounts.share_mint.supply;
 
-        // Calculate shares
         let shares = if total_deposited == 0 || total_shares == 0 {
             amount
         } else {
@@ -84,7 +84,7 @@ pub mod liquidity_vault {
 
         require!(shares > 0, VaultError::ZeroShares);
 
-        // Transfer user's asset tokens into the vault
+        // CPI: TransferChecked from user to Vault
         let transfer_accounts = TransferChecked {
             from: ctx.accounts.user_token_account.to_account_info(),
             mint: ctx.accounts.asset_mint.to_account_info(),
@@ -103,7 +103,7 @@ pub mod liquidity_vault {
             ctx.accounts.asset_mint.decimals,
         )?;
 
-        // Mint shares using Vault PDA as authority
+        // CPI: MintTo using Vault PDA authority
         let bump = [ctx.bumps.vault];
         let signer_seeds: &[&[u8]] = &[b"vault", &bump];
         let signer = &[signer_seeds];
@@ -136,6 +136,91 @@ pub mod liquidity_vault {
         msg!("Deposit successful!");
         msg!("Deposited: {}", amount);
         msg!("Shares minted: {}", shares);
+
+        Ok(())
+    }
+
+    // WEEK 10: Withdraw Assets and Burn Shares
+    pub fn withdraw(
+        ctx: Context<Withdraw>,
+        shares: u64,
+    ) -> Result<()> {
+        require!(shares > 0, VaultError::ZeroWithdraw);
+
+        let total_shares = ctx.accounts.share_mint.supply;
+        let total_deposited = ctx.accounts.vault.total_deposited;
+
+        require!(total_shares > 0, VaultError::NoShares);
+        require!(total_deposited > 0, VaultError::EmptyVault);
+
+        // Calculate assets returned to user
+        let amount = (shares as u128)
+            .checked_mul(total_deposited as u128)
+            .ok_or(VaultError::MathOverflow)?
+            .checked_div(total_shares as u128)
+            .ok_or(VaultError::MathOverflow)?;
+
+        let amount = u64::try_from(amount)
+            .map_err(|_| error!(VaultError::MathOverflow))?;
+
+        require!(amount > 0, VaultError::ZeroWithdrawAmount);
+        require!(shares <= total_shares, VaultError::InsufficientShares);
+
+        // CPI 1: Burn user's Share Tokens
+        // User signs this operation.
+        let burn_accounts = Burn {
+            mint: ctx.accounts.share_mint.to_account_info(),
+            from: ctx.accounts.user_share_account.to_account_info(),
+            authority: ctx.accounts.user.to_account_info(),
+        };
+
+        let burn_ctx = CpiContext::new(
+            ctx.accounts.token_program.to_account_info(),
+            burn_accounts,
+        );
+
+        token::burn(burn_ctx, shares)?;
+
+        // CPI 2: Transfer assets from Vault to user
+        // Vault PDA signs using its program-derived seeds.
+        let bump = [ctx.bumps.vault];
+        let signer_seeds: &[&[u8]] = &[b"vault", &bump];
+        let signer = &[signer_seeds];
+
+        let transfer_accounts = TransferChecked {
+            from: ctx.accounts.token_vault.to_account_info(),
+            mint: ctx.accounts.asset_mint.to_account_info(),
+            to: ctx.accounts.user_token_account.to_account_info(),
+            authority: ctx.accounts.vault.to_account_info(),
+        };
+
+        let transfer_ctx = CpiContext::new_with_signer(
+            ctx.accounts.token_program.to_account_info(),
+            transfer_accounts,
+            signer,
+        );
+
+        token::transfer_checked(
+            transfer_ctx,
+            amount,
+            ctx.accounts.asset_mint.decimals,
+        )?;
+
+        // Update Vault accounting
+        let vault = &mut ctx.accounts.vault;
+        vault.total_deposited = vault.total_deposited
+            .checked_sub(amount)
+            .ok_or(VaultError::MathOverflow)?;
+
+        // Update User Card accounting
+        let card = &mut ctx.accounts.user_card;
+        card.deposited_amount = card.deposited_amount
+            .checked_sub(amount)
+            .ok_or(VaultError::InsufficientUserDeposit)?;
+
+        msg!("Withdraw successful!");
+        msg!("Shares burned: {}", shares);
+        msg!("Assets returned: {}", amount);
 
         Ok(())
     }
@@ -250,10 +335,7 @@ pub struct Deposit<'info> {
     #[account(mut)]
     pub user: Signer<'info>,
 
-    #[account(
-        mut,
-        address = vault.token_mint
-    )]
+    #[account(mut, address = vault.token_mint)]
     pub asset_mint: Account<'info, Mint>,
 
     #[account(
@@ -278,11 +360,69 @@ pub struct Deposit<'info> {
     pub token_vault: Account<'info, TokenAccount>,
 
     #[account(
+    mut,
+    associated_token::mint = share_mint,
+    associated_token::authority = user
+)]
+pub user_share_account: Account<'info, TokenAccount>,
+
+    pub token_program: Program<'info, Token>,
+}
+
+// WEEK 10: Withdraw Accounts
+#[derive(Accounts)]
+pub struct Withdraw<'info> {
+    #[account(
         mut,
-        associated_token::mint = share_mint,
-        associated_token::authority = user
+        seeds = [b"vault"],
+        bump
+    )]
+    pub vault: Account<'info, VaultState>,
+
+    #[account(
+        mut,
+        seeds = [b"user", user.key().as_ref()],
+        bump,
+        constraint = user_card.owner == user.key()
+    )]
+    pub user_card: Account<'info, UserCard>,
+
+    #[account(mut)]
+    pub user: Signer<'info>,
+
+    #[account(
+        mut,
+        address = vault.token_mint
+    )]
+    pub asset_mint: Account<'info, Mint>,
+
+    #[account(
+        mut,
+        address = vault.share_mint,
+        mint::authority = vault
+    )]
+    pub share_mint: Account<'info, Mint>,
+
+    #[account(
+        mut,
+        token::mint = share_mint,
+        token::authority = user
     )]
     pub user_share_account: Account<'info, TokenAccount>,
+
+    #[account(
+        mut,
+        associated_token::mint = asset_mint,
+        associated_token::authority = vault
+    )]
+    pub token_vault: Account<'info, TokenAccount>,
+
+    #[account(
+        mut,
+        token::mint = asset_mint,
+        token::authority = user
+    )]
+    pub user_token_account: Account<'info, TokenAccount>,
 
     pub token_program: Program<'info, Token>,
 }
@@ -321,4 +461,22 @@ pub enum VaultError {
 
     #[msg("Calculated share amount is zero")]
     ZeroShares,
+
+    #[msg("Withdraw shares must be greater than zero")]
+    ZeroWithdraw,
+
+    #[msg("Vault has no shares")]
+    NoShares,
+
+    #[msg("Vault has no deposited assets")]
+    EmptyVault,
+
+    #[msg("Calculated withdraw amount is zero")]
+    ZeroWithdrawAmount,
+
+    #[msg("Insufficient shares")]
+    InsufficientShares,
+
+    #[msg("User deposited amount is insufficient for this withdrawal")]
+    InsufficientUserDeposit,
 }
