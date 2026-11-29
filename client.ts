@@ -1,73 +1,93 @@
 
-console.log("Initializing SPL Token accounts...");
+import * as splToken from "@solana/spl-token";
 
-const programId = pg.program.programId;
+console.log("WEEK 9: VERIFY DEPOSIT TRANSACTION");
+
+const connection = pg.connection;
+
+const assetMint = new web3.PublicKey(
+  "DRTtM7jbkQTzocaftfm489T6m68F9ATSGbj7wAbEsweZ"
+);
+
+const shareMint = new web3.PublicKey(
+  "2dJjpMRJBMnaBw27PavYUaYMyXthQnMw9HodzzGsGvTt"
+);
+
 const admin = pg.wallet.publicKey;
 
-// Vault PDA
-const [vaultPda] = web3.PublicKey.findProgramAddressSync(
-  [Buffer.from("vault")],
-  programId
+const assetAta = await splToken.getAssociatedTokenAddress(
+  assetMint,
+  admin
 );
 
-// Asset Mint PDA
-const [assetMintPda] = web3.PublicKey.findProgramAddressSync(
-  [Buffer.from("asset_mint")],
-  programId
+const shareAta = await splToken.getAssociatedTokenAddress(
+  shareMint,
+  admin
 );
 
-// Share Mint PDA
-const [shareMintPda] = web3.PublicKey.findProgramAddressSync(
-  [Buffer.from("share_mint")],
-  programId
-);
-
-// SPL Token Program
-const tokenProgram = new web3.PublicKey(
-  "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
-);
-
-// Associated Token Program
-const associatedTokenProgram = new web3.PublicKey(
-  "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"
-);
-
-// Derive Token Vault ATA
-const [tokenVaultPda] = web3.PublicKey.findProgramAddressSync(
-  [
-    vaultPda.toBuffer(),
-    tokenProgram.toBuffer(),
-    assetMintPda.toBuffer()
-  ],
-  associatedTokenProgram
-);
-
-console.log("Vault:", vaultPda.toString());
-console.log("Asset Mint:", assetMintPda.toString());
-console.log("Share Mint:", shareMintPda.toString());
-console.log("Token Vault:", tokenVaultPda.toString());
+const signature =
+  "4GKLpyYanY9VyZEsENupxyksN4xh1wTLRFBhDpxL29eBsu1E1SKcuRV8GQoBnp1aWetu21Ju8WnauCrM8voTi2wa";
 
 try {
-  const tx = await pg.program.methods
-    .initializeTokenAccounts()
-    .accounts({
-      vault: vaultPda,
-      admin: admin,
-      assetMint: assetMintPda,
-      shareMint: shareMintPda,
-      tokenVault: tokenVaultPda,
-      tokenProgram: tokenProgram,
-      associatedTokenProgram: associatedTokenProgram,
-      systemProgram: web3.SystemProgram.programId,
-    })
-    .rpc();
+  const tx = await connection.getTransaction(signature, {
+    commitment: "confirmed",
+    maxSupportedTransactionVersion: 0
+  });
 
-  console.log("SPL Token accounts initialized!");
-  console.log("Transaction:", tx);
-  console.log(
-    "Explorer:",
-    `https://explorer.solana.com/tx/${tx}?cluster=devnet`
+  console.log("TRANSACTION FOUND:", !!tx);
+
+  if (tx) {
+    console.log("Transaction error:", tx.meta?.err);
+    console.log("Execution logs:");
+    console.log(tx.meta?.logMessages);
+
+    console.log("Pre-token balances:");
+    console.log(tx.meta?.preTokenBalances);
+
+    console.log("Post-token balances:");
+    console.log(tx.meta?.postTokenBalances);
+  }
+
+  const assetAccount = await splToken.getAccount(
+    connection,
+    assetAta,
+    "confirmed"
   );
+
+  const shareAccount = await splToken.getAccount(
+    connection,
+    shareAta,
+    "confirmed"
+  );
+
+  const assetMintInfo = await splToken.getMint(
+    connection,
+    assetMint,
+    "confirmed"
+  );
+
+  const shareMintInfo = await splToken.getMint(
+    connection,
+    shareMint,
+    "confirmed"
+  );
+
+  console.log("CURRENT ASSET BALANCE:",
+    assetAccount.amount.toString()
+  );
+
+  console.log("CURRENT SHARE BALANCE:",
+    shareAccount.amount.toString()
+  );
+
+  console.log("ASSET MINT SUPPLY:",
+    assetMintInfo.supply.toString()
+  );
+
+  console.log("SHARE MINT SUPPLY:",
+    shareMintInfo.supply.toString()
+  );
+
 } catch (error) {
-  console.error("Initialization failed:", error);
+  console.error("VERIFICATION FAILED:", error);
 }
