@@ -1,214 +1,242 @@
-# Liquidity Vault
+# Solana Liquidity Vault
 
-Учебный проект **Liquidity Vault на Solana**, разработанный с использованием Rust и Anchor Framework. Цель проекта — создание ончейн-хранилища токенов, в котором пользователи смогут размещать свои активы и получать share-токены, представляющие их долю в хранилище.
+**Solana Liquidity Vault** — смарт-контракт для управления ликвидностью и пользовательскими депозитами в блокчейне Solana. Проект реализован на Rust с использованием Anchor Framework и развёрнут в Solana Devnet.
 
-Проект разрабатывается поэтапно в рамках курса Solana Development (AlmaU). Разработка и проверка смарт-контракта выполняются в Solana Playground с использованием тестовой сети Devnet.
+На текущем этапе реализованы и протестированы инициализация Vault, создание пользовательских аккаунтов, управление SPL Token Accounts, внесение депозитов и выпуск Share Tokens.
+
+---
+
+## 1. Информация о проекте
 
 | Параметр | Значение |
 |---|---|
-| Программа (Devnet) | [`4kARV2uzCVH7j5LsKQ3dabgwaf4WgnVE885jaQsptUGm`](https://explorer.solana.com/address/4kARV2uzCVH7j5LsKQ3dabgwaf4WgnVE885jaQsptUGm?cluster=devnet) |
-| Сеть | Solana Devnet |
-| Фреймворк | Anchor |
-| Язык | Rust |
-| Среда разработки | Solana Playground |
-| Кошелёк | Phantom |
-| Этап разработки | Неделя 8 |
+| Project | Solana Liquidity Vault |
+| Blockchain | Solana |
+| Network | Devnet |
+| Language | Rust |
+| Framework | Anchor |
+| Token Standard | SPL Token |
+| Development Environment | Solana Playground |
+| Current Progress | Week 9 |
 
----
+## 2. Program Addresses
 
-## Запуск и разработка
+Все аккаунты проекта созданы в Solana Devnet.
 
-Проект создан и выполняется в [Solana Playground](https://beta.solpg.io/).
-
-Основные действия для работы с проектом:
-
-1. Открыть проект в Solana Playground.
-2. Подключить Phantom Wallet и выбрать сеть Devnet.
-3. Открыть `src/lib.rs`.
-4. Нажать **Build** для компиляции программы.
-5. Нажать **Deploy** для развёртывания программы в Devnet.
-6. Открыть `client/client.ts` и нажать **Run** для выполнения клиентских инструкций.
-7. Проверить созданные аккаунты и транзакции через Solana Explorer.
-
-Приватные ключи и seed-фразы не хранятся в репозитории.
-
----
-
-## Неделя 8 — каркас Vault
-
-### Схема аккаунтов
-
-```text
-                  admin (кошелёк Phantom)
-                           |
-                           | подписывает транзакции
-                           |
-                           v
-                  Liquidity Vault Program
-                           |
-                           |
-                           v
-                    Vault PDA
-                           |
-              +------------+------------+
-              |            |            |
-              |            |            |
-          Asset Mint   Share Mint   Token Vault
-              |            |            |
-              |            |            |
-          Базовый      Share-токен    Хранение
-          токен        (доли Vault)   активов
-                           |
-                           |
-                           v
-                     User Card PDA
-                           |
-                           |
-                    Информация о
-                      пользователе
-```
-
-### Описание аккаунтов
-
-| Аккаунт | Что хранит | Назначение |
-|---|---|---|
-| `Vault PDA` | Администратор, адреса токенов, общая сумма депозитов | Основное состояние хранилища |
-| `User Card PDA` | Владелец аккаунта и сумма его депозитов | Персональная карточка пользователя |
-| `Asset Mint` | Информация о базовом токене | Токен, который принимает Vault |
-| `Share Mint` | Информация о share-токене | Токен, представляющий долю пользователя |
-| `Token Vault` | Баланс базовых токенов | Хранение активов Vault |
-
-### Реализованные инструкции
-
-| Инструкция | Назначение |
+| Account | Address |
 |---|---|
-| `initialize_vault` | Создаёт и инициализирует основной аккаунт Vault |
-| `create_user_card` | Создаёт персональный аккаунт пользователя |
-| `initialize_token_accounts` | Инициализирует Asset Mint, Share Mint и Token Vault |
-
-### Как работает PDA
-
-PDA (Program Derived Address) — специальный адрес, который вычисляется на основе seeds и Program ID.
-
-В проекте PDA используются для создания аккаунтов, управляемых программой.
-
-Основные преимущества:
-
-- Не требуется отдельный приватный ключ для PDA.
-- Программа может управлять своими аккаунтами.
-- Адреса аккаунтов можно повторно вычислить по известным seeds.
-- Доступ к управлению аккаунтами определяется логикой смарт-контракта.
-
----
-
-### Devnet — созданные аккаунты
-
-| Параметр | Адрес |
-|---|---|
-| Admin Wallet | `HsMmvr2eTYuU5LaudF7Sezh18vRSrffc2mcLa7x5MBMm` |
 | Program ID | `4kARV2uzCVH7j5LsKQ3dabgwaf4WgnVE885jaQsptUGm` |
+| Admin Wallet | `HsMmvr2eTYuU5LaudF7Sezh18vRSrffc2mcLa7x5MBMm` |
 | Vault PDA | `9ZZCba5RJvhvop659hQRZywQHTm6WbigM871tPfYLGtV` |
 | User Card PDA | `4itCfgA9P5XRAK2mZ2z4iScTJJkM3bJkQR7c1Ar67GeY` |
 | Asset Mint | `DRTtM7jbkQTzocaftfm489T6m68F9ATSGbj7wAbEsweZ` |
 | Share Mint | `2dJjpMRJBMnaBw27PavYUaYMyXthQnMw9HodzzGsGvTt` |
 | Token Vault | `8myx7WKCf8d8eW6NUcQEzHUxcfsf6WxooDi8aRTwwDvD` |
 
-### Проверка аккаунтов
+## 3. Project Architecture
 
-Все созданные аккаунты доступны для проверки в Solana Explorer:
+Проект использует PDA (Program Derived Addresses) для управления состоянием Vault и пользовательскими данными.
 
-- [Program ID](https://explorer.solana.com/address/4kARV2uzCVH7j5LsKQ3dabgwaf4WgnVE885jaQsptUGm?cluster=devnet)
-- [Vault PDA](https://explorer.solana.com/address/9ZZCba5RJvhvop659hQRZywQHTm6WbigM871tPfYLGtV?cluster=devnet)
-- [User Card PDA](https://explorer.solana.com/address/4itCfgA9P5XRAK2mZ2z4iScTJJkM3bJkQR7c1Ar67GeY?cluster=devnet)
-- [Asset Mint](https://explorer.solana.com/address/DRTtM7jbkQTzocaftfm489T6m68F9ATSGbj7wAbEsweZ?cluster=devnet)
-- [Share Mint](https://explorer.solana.com/address/2dJjpMRJBMnaBw27PavYUaYMyXthQnMw9HodzzGsGvTt?cluster=devnet)
-- [Token Vault](https://explorer.solana.com/address/8myx7WKCf8d8eW6NUcQEzHUxcfsf6WxooDi8aRTwwDvD?cluster=devnet)
+Основные аккаунты:
 
-### Выполненные транзакции
+- **VaultState** — хранит администратора, адреса Asset Mint и Share Mint, а также общую сумму депозитов.
+- **UserCard** — хранит владельца аккаунта и сумму его депозитов.
+- **Asset Mint** — SPL Token Mint для активов, вносимых пользователями.
+- **Share Mint** — SPL Token Mint для выпуска долей Vault.
+- **Token Vault** — Associated Token Account, принадлежащий Vault PDA.
+- **User Token Account** — пользовательский аккаунт для Asset Tokens.
+- **User Share Account** — пользовательский аккаунт для Share Tokens.
 
-| Операция | Результат | Транзакция |
-|---|---|---|
-| Инициализация Vault | Успешно | [Explorer](https://explorer.solana.com/tx/2PtM6cBSPy7tmCe6UGboRi9PmnpDPcqr7WJGVjtMUCDX7ZjNRKorADDGVnVVB2R9taFt7kna9pe2YGm7qp4kdKoZ?cluster=devnet) |
-| Создание User Card | Успешно | [Explorer](https://explorer.solana.com/tx/632Lbua42UBFgxicj3JLE353aU8ZAzwY1Jeg7tuFup9iTWpNECRAsnHXoje2Y265Dh5onTD3yRAid8ebbU2eEzdf?cluster=devnet) |
-| Инициализация SPL Token Accounts | Успешно | [Explorer](https://explorer.solana.com/tx/5Fn8Pvnv3ZG6nCivAg8rC18c8b7rx7GZnFEqd2TxisorjajC6kHGPfczHg6JS3uFWXbf4kX3edsviU9P3ueWgVYJ?cluster=devnet) |
-
-Программа успешно скомпилирована и развёрнута в Solana Devnet.
-
-### Структура проекта
-
-Текущая структура проекта в Solana Playground:
+### Account Relationships
 
 ```text
-Liquidity-Vault/
-│
-├── src/
-│   └── lib.rs
-│
-├── client/
-│   └── client.ts
-│
-└── tests/
-    └── anchor.test.ts
+                 Solana Program
+                       |
+                       |
+                  Vault PDA
+                       |
+          +------------+------------+
+          |            |            |
+      VaultState   Token Vault   Share Mint
+          |            |            |
+          |            |        Share Tokens
+          |            |
+          |       Asset Tokens
+          |
+       User Card
+          |
+      User Wallet
+          |
+    +-----+------+
+    |            |
+ Asset ATA    Share ATA
 ```
 
-Назначение файлов:
+## 4. Implemented Instructions
 
-- `src/lib.rs` — основной смарт-контракт на Rust, инструкции и структуры аккаунтов.
-- `client/client.ts` — клиентские инструкции для взаимодействия с программой.
-- `tests/anchor.test.ts` — файл тестов Anchor.
+### Week 8 — Vault Initialization
 
-### Проверьте себя
+На первом этапе реализованы основные механизмы создания Vault.
 
-**1. Что такое Vault PDA?**
+**Implemented instructions:**
 
-Это адрес основного аккаунта хранилища, который вычисляется программой. Он содержит основные параметры Vault и используется для управления его состоянием.
+- `initialize_vault` — инициализация Vault и сохранение основных параметров.
+- `create_user_card` — создание персонального аккаунта пользователя.
+- `initialize_token_accounts` — инициализация Mint и Token Vault аккаунтов.
 
-**2. Для чего нужен User Card PDA?**
+**Completed operations:**
 
-Он хранит информацию о конкретном пользователе и позволяет программе учитывать его участие в хранилище.
+- Создание Vault PDA.
+- Создание User Card PDA.
+- Создание Asset Mint.
+- Создание Share Mint.
+- Настройка authority для Share Mint.
+- Создание Token Vault.
 
-**3. Чем Asset Mint отличается от Share Mint?**
+### Week 9 — Deposit Implementation
 
-Asset Mint определяет базовый токен, который принимает хранилище. Share Mint определяет токен, представляющий долю пользователя в Vault.
+На втором этапе реализована функция внесения активов в Vault.
 
-**4. Для чего нужен Token Vault?**
+**Instruction:**
 
-Он используется для хранения базовых SPL-токенов, которые принадлежат хранилищу.
+`deposit(amount: u64)`
 
-**5. Почему используется Devnet?**
+Основные операции:
 
-Devnet позволяет разрабатывать, развёртывать и тестировать смарт-контракты без использования реальных средств основной сети Solana.
+1. Проверка суммы депозита.
+2. Расчёт количества Share Tokens.
+3. Перевод Asset Tokens с пользовательского ATA в Token Vault.
+4. Выпуск Share Tokens на пользовательский ATA.
+5. Обновление `total_deposited` в VaultState.
+6. Обновление `deposited_amount` в UserCard.
 
----
+**Share Calculation**
 
-## Дальнейшая разработка
+При первом депозите:
 
-| Неделя | Задачи |
-|---|---|
-| 9 | Реализация депозитов и выпуска Share Token |
-| 10 | Реализация вывода средств и CPI |
-| 11 | Создание AMM / Raydium CLMM Pool |
-| 12 | Реализация Swap через Raydium |
-| 13 | Управление CLMM-позицией и сбор комиссий |
-| 14 | Разработка Frontend и интеграция Phantom Wallet |
-| 15 | Финальное тестирование, исправление ошибок и демонстрация проекта |
+```text
+shares = amount
+```
 
-*Следующие этапы будут добавляться в README после реализации и проверки соответствующих функций.*
+При последующих депозитах:
 
----
+```text
+shares = amount * total_shares / total_deposited
+```
 
-## Полезные ресурсы
+Также реализованы проверки нулевого депозита, переполнения арифметики и нулевого количества рассчитываемых Shares.
 
-- [Solana Documentation](https://solana.com/docs)
-- [Anchor Framework](https://www.anchor-lang.com/)
-- [Solana Playground](https://beta.solpg.io/)
-- [Solana Explorer — Devnet](https://explorer.solana.com/?cluster=devnet)
-- [Phantom Wallet](https://phantom.com/)
+## 5. Security and Validation
 
----
+В программе используются следующие механизмы:
 
-**Проект:** Liquidity Vault  
-**Университет:** AlmaU  
-**Курс:** Solana Development  
-**Сеть:** Solana Devnet  
-**Текущий этап:** Неделя 8
+- PDA-based account validation.
+- Проверка владельца User Card.
+- Проверка соответствия Mint.
+- Проверка Token Account authority.
+- Проверка authority для выпуска Share Tokens.
+- CPI-вызовы SPL Token Program.
+- Проверка нулевого значения депозита.
+- Безопасные арифметические операции с проверкой переполнения.
+
+Для выпуска Share Tokens используется подпись от имени Vault PDA с помощью signer seeds.
+
+## 6. Deposit Test Results
+
+Функция `deposit` была успешно протестирована в Solana Devnet.
+
+**Test scenario:**
+
+- Начальный баланс пользователя: 100 Asset Tokens.
+- Сумма депозита: 10 Asset Tokens.
+- Decimals: 6.
+- Первоначальный баланс Share Tokens: 0.
+
+**Actual results:**
+
+| Metric | Before | After |
+|---|---:|---:|
+| User Asset Balance | 100 | 90 |
+| User Share Balance | 0 | 10 |
+| Vault Asset Balance | 0 | 10 |
+| Asset Mint Supply | 100 | 100 |
+| Share Mint Supply | 0 | 10 |
+
+<details>
+<summary>Deposit transaction details</summary>
+
+- Transaction status: Success
+- Transaction error: null
+- Deposited amount: 10,000,000
+- Shares minted: 10,000,000
+- TransferChecked: Success
+- MintTo: Success
+
+</details>
+
+**Verified transaction:**
+
+[View Deposit Transaction in Solana Explorer](https://explorer.solana.com/tx/4GKLpyYanY9VyZEsENupxyksN4xh1wTLRFBhDpxL29eBsu1E1SKcuRV8GQoBnp1aWetu21Ju8WnauCrM8voTi2wa?cluster=devnet)
+
+**Asset ATA creation:**
+
+[View Asset ATA Transaction](https://explorer.solana.com/tx/BGqVkLqwDUVysLVmJww3p9F4XqgTroCDb3VLEM2giTAEV3gMk5AeefJVztMz8wbNMwNFcywHaYH37AntFcberdw?cluster=devnet)
+
+**Share ATA creation:**
+
+`5yw3VqE5nbHVRj5QvgKE7oHt83yVLq1RfJWmHVV7UzWQwmCfoUibuw47FuDQXNrsyxrYe6Tv3vuYrL6Vh94rh61X`
+
+## 7. Development Environment
+
+Проект разрабатывается в Solana Playground.
+
+Environment:
+- Solana Devnet
+- Rust
+- Anchor Framework
+- Solana Web3.js
+- SPL Token
+- TypeScript Client
+
+Development platform:
+
+https://beta.solpg.io/
+
+Solana Explorer:
+
+https://explorer.solana.com/?cluster=devnet
+
+## 8. Project Structure
+
+```text
+solana-liquidity-vault/
+│
+├── programs/
+│   └── liquidity_vault/
+│       └── src/
+│           └── lib.rs
+│
+├── tests/
+│
+├── client.ts
+│
+└── README.md
+```
+
+*Структура показывает логическое расположение основных файлов проекта в среде разработки.*
+
+## 9. Current Development Status
+
+| Week | Task | Status |
+|---|---|---|
+| Week 8 | Vault Initialization | Completed |
+| Week 9 | Deposit Implementation | Completed |
+| Week 10+ | Future Development | Planned |
+
+## 10. Conclusion
+
+На текущем этапе Solana Liquidity Vault успешно развёрнут в Solana Devnet. Реализованы базовые механизмы управления Vault, создания пользовательских аккаунтов, обработки депозитов и выпуска Share Tokens.
+
+Функция Deposit прошла проверку реальной транзакцией в блокчейне. Перевод активов, выпуск долей и изменение балансов подтверждены данными Solana Explorer.
+
+Проект продолжает развиваться в рамках следующих этапов разработки.
