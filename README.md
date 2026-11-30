@@ -20,9 +20,8 @@
 | Admin wallet | `A8KgRCLXAqAEKrxjYr3mgforwTMXQrBKk7bEVZ8FLU6k` |
 
 **Полезные ссылки:**
-- [GitHub — Liquidity Vault](https://github.com/tgrrip/liquidity-vault)
 - [Program ID в Solana Explorer](https://explorer.solana.com/address/GqGcTQX5i4jFswehhzPpmTpZw8ajPPkqJv1V3XVQMRF1?cluster=devnet)
-- [Файл с адресами Devnet](https://github.com/tgrrip/liquidity-vault/blob/main/deployments/devnet.json)
+
 
 ---
 
