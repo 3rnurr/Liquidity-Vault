@@ -84,6 +84,26 @@ PDA создаётся с использованием seed:
 
 Эта архитектура стала основой для реализации операций Deposit и Withdraw на следующих этапах.
 
+## 7. Ссылки на Solana Explorer (Devnet)
+
+Для проверки созданной архитектуры и основных аккаунтов можно использовать следующие ссылки:
+
+**Программа Liquidity Vault:**
+
+https://explorer.solana.com/address/4kARV2uzCVH7j5LsKQ3dabgwaf4WgnVE885jaQsptUGm?cluster=devnet
+
+**Vault State PDA:**
+
+https://explorer.solana.com/address/9ZZCba5RJvhvop659hQRZywQHTm6W6bigM871tPfYLGtV?cluster=devnet
+
+**User Card PDA:**
+
+https://explorer.solana.com/address/4itCfgA9P5XRAK2mZ2z4iScTJJkM3bJkQR7c1Ar67GeY?cluster=devnet
+
+**Admin Wallet:**
+
+https://explorer.solana.com/address/HsMmvr2eTYuU5LaudF7Sezh18vRSrffc2mcLa7x5MBMm?cluster=devnet
+
 ---
 
 # Week 9 — Реализация Deposit
